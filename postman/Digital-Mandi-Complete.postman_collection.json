@@ -1,0 +1,585 @@
+{
+  "info": {
+    "name": "Digital Mandi - Complete API",
+    "description": "Full API: Auth, Party, Product, Entry, Calculator, IN/OUT, Zamendar Bill, Ledger, Report. Base URL: http://localhost:3001/api/v1. Pehle Login chalao, phir baaki requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:3001/api/v1" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Auth",
+      "item": [
+        {
+          "name": "Signup ARTI",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Abdul Shop\",\n  \"phone\": \"03001234567\",\n  \"password\": \"password123\",\n  \"nic\": \"12345-1234567-1\",\n  \"businessType\": \"MIXED\",\n  \"licenseNumber\": \"LIC123\",\n  \"shopName\": \"Mandi Shop\",\n  \"shopAddress\": \"Address here\"\n}" },
+            "url": "{{base_url}}/auth/signup/arti"
+          }
+        },
+        {
+          "name": "Signup USER",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"User One\",\n  \"phone\": \"03009876543\",\n  \"password\": \"password123\",\n  \"nic\": \"98765-1234567-1\",\n  \"dob\": \"1990-01-15\"\n}" },
+            "url": "{{base_url}}/auth/signup/user"
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.accessToken) {",
+                  "    pm.collectionVariables.set('accessToken', json.data.accessToken);",
+                  "    pm.collectionVariables.set('refreshToken', json.data.refreshToken || '');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"03001234567\",\n  \"password\": \"password123\",\n  \"role\": \"ARTI\"\n}" },
+            "url": "{{base_url}}/auth/login"
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" },
+            "url": "{{base_url}}/auth/refresh"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": "{{base_url}}/auth/logout"
+          }
+        },
+        {
+          "name": "Me (profile)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{base_url}}/auth/me"
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"password123\",\n  \"newPassword\": \"newpassword123\"\n}" },
+            "url": "{{base_url}}/auth/change-password"
+          }
+        },
+        {
+          "name": "Reset Password (request OTP)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"03001234567\",\n  \"role\": \"ARTI\"\n}" },
+            "url": "{{base_url}}/auth/reset-password"
+          }
+        },
+        {
+          "name": "Verify OTP & Set New Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"03001234567\",\n  \"otp\": \"123456\",\n  \"newPassword\": \"newpassword123\"\n}" },
+            "url": "{{base_url}}/auth/verify-otp"
+          }
+        },
+        {
+          "name": "Edit Profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Updated Name\",\n  \"shopName\": \"New Shop Name\"\n}" },
+            "url": "{{base_url}}/auth/profile"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Party",
+      "item": [
+        {
+          "name": "Create Party (Zamendar)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Ahmed Zamendar\",\n  \"phone\": \"03211234567\",\n  \"type\": \"ZAMENDAR\",\n  \"nic\": \"11111-1111111-1\",\n  \"address\": \"Village address\",\n  \"openingBalance\": 0,\n  \"notes\": \"Advance de sakte he\"\n}" },
+            "url": "{{base_url}}/party"
+          }
+        },
+        {
+          "name": "Create Party (Exporter)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Ali Exporter\",\n  \"phone\": \"03331234567\",\n  \"type\": \"EXPORTER\",\n  \"openingBalance\": 0\n}" },
+            "url": "{{base_url}}/party"
+          }
+        },
+        {
+          "name": "Create Party (Mandi Shop)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Abdul Mandi Shop\",\n  \"phone\": \"03001234567\",\n  \"type\": \"SHOP\",\n  \"shopName\": \"Mandi Shop\",\n  \"address\": \"Mandi address\",\n  \"openingBalance\": 0\n}" },
+            "url": "{{base_url}}/party"
+          }
+        },
+        {
+          "name": "Bank Dropdown (Zamendar/Exporter/Shop)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/party/for-bank-link"
+          }
+        },
+        {
+          "name": "Create Party (Bank) - with linkedPartyId",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"HBL Account\",\n  \"type\": \"BANK\",\n  \"bankName\": \"HBL\",\n  \"accountNo\": \"1234567890\",\n  \"linkedPartyId\": 2,\n  \"openingBalance\": 0\n}" },
+            "url": "{{base_url}}/party"
+          }
+        },
+        {
+          "name": "Create Party (Bank) - simple user",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Abdulhaq ka account\",\n  \"type\": \"BANK\",\n  \"bankName\": \"HBL\",\n  \"accountNo\": \"1234567890\",\n  \"openingBalance\": 0\n}" },
+            "url": "{{base_url}}/party"
+          }
+        },
+        {
+          "name": "List Parties",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/party?type=EXPORTER&page=1&limit=20"
+          }
+        },
+        {
+          "name": "Get Party by ID",
+          "request": { "method": "GET", "header": [], "url": "{{base_url}}/party/1" }
+        },
+        {
+          "name": "Update Party",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Updated Name\",\n  \"phone\": \"03219999999\"\n}" },
+            "url": "{{base_url}}/party/1"
+          }
+        },
+        {
+          "name": "Delete Party",
+          "request": { "method": "DELETE", "header": [], "url": "{{base_url}}/party/1" }
+        }
+      ]
+    },
+    {
+      "name": "3. Product",
+      "item": [
+        {
+          "name": "Create Product",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Alu\",\n  \"unit\": \"bag\"\n}" },
+            "url": "{{base_url}}/product"
+          }
+        },
+        {
+          "name": "List Products",
+          "request": { "method": "GET", "header": [], "url": "{{base_url}}/product" }
+        },
+        {
+          "name": "Get Product by ID",
+          "request": { "method": "GET", "header": [], "url": "{{base_url}}/product/1" }
+        },
+        {
+          "name": "Update Product",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Piyaz\",\n  \"unit\": \"kg\"\n}" },
+            "url": "{{base_url}}/product/1"
+          }
+        },
+        {
+          "name": "Delete Product",
+          "request": { "method": "DELETE", "header": [], "url": "{{base_url}}/product/1" }
+        }
+      ]
+    },
+    {
+      "name": "4. Entry",
+      "item": [
+        {
+          "name": "Create Entry",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"productId\": 1,\n  \"toPartyId\": 2,\n  \"quantity\": 500,\n  \"rate\": 40,\n  \"isLoan\": true,\n  \"transportCost\": 500,\n  \"commission\": 200\n}" },
+            "url": "{{base_url}}/entry"
+          }
+        },
+        {
+          "name": "List Entries",
+          "request": { "method": "GET", "header": [], "url": "{{base_url}}/entry?page=1&limit=20" }
+        },
+        {
+          "name": "Get Entry by ID",
+          "request": { "method": "GET", "header": [], "url": "{{base_url}}/entry/1" }
+        },
+        {
+          "name": "Update Entry",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"quantity\": 600,\n  \"rate\": 42,\n  \"transportCost\": 600\n}" },
+            "url": "{{base_url}}/entry/1"
+          }
+        },
+        {
+          "name": "Delete Entry",
+          "request": { "method": "DELETE", "header": [], "url": "{{base_url}}/entry/1" }
+        }
+      ]
+    },
+    {
+      "name": "5. Calculator",
+      "item": [
+        {
+          "name": "Compute (no save - response create me pass karo)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"toPartyId\": 2,\n  \"productId\": 1,\n  \"bags\": 6,\n  \"weights\": [100, 101, 104, 105, 89, 90],\n  \"ratePerMun\": 600,\n  \"isLoan\": true\n}" },
+            "url": "{{base_url}}/calculator/compute"
+          }
+        },
+        {
+          "name": "Get Parties (dropdown)",
+          "request": { "method": "GET", "header": [], "url": "{{base_url}}/calculator/parties" }
+        },
+        {
+          "name": "Create Entry (save - Entry + Ledger exporter/from)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"toPartyId\": 2,\n  \"productId\": 1,\n  \"bags\": 6,\n  \"weights\": [100, 101, 104, 105, 89, 90],\n  \"ratePerMun\": 600,\n  \"isLoan\": true,\n  \"note\": \"Optional\"\n}" },
+            "url": "{{base_url}}/calculator/create-entry"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. IN / OUT",
+      "item": [
+        {
+          "name": "Summary",
+          "request": { "method": "GET", "header": [], "url": "{{base_url}}/in-out/summary" }
+        },
+        {
+          "name": "IN - Create (Party Payment)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"amount\": 50000,\n  \"sourceType\": \"PARTY_PAYMENT\",\n  \"partyId\": 2,\n  \"nameOrNote\": \"Kal wale maal ka\",\n  \"note\": \"Optional\"\n}" },
+            "url": "{{base_url}}/in-out/in"
+          }
+        },
+        {
+          "name": "IN - Create (Other/Cash)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"amount\": 10000,\n  \"sourceType\": \"OTHER\",\n  \"nameOrNote\": \"Cash received\",\n  \"note\": \"Optional\"\n}" },
+            "url": "{{base_url}}/in-out/in"
+          }
+        },
+        {
+          "name": "IN - List",
+          "request": { "method": "GET", "header": [], "url": "{{base_url}}/in-out/in?page=1&limit=20&partyId=2" }
+        },
+        {
+          "name": "IN - Get by ID",
+          "request": { "method": "GET", "header": [], "url": "{{base_url}}/in-out/in/1" }
+        },
+        {
+          "name": "IN - Update",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"amount\": 55000,\n  \"note\": \"Updated note\"\n}" },
+            "url": "{{base_url}}/in-out/in/1"
+          }
+        },
+        {
+          "name": "IN - Delete",
+          "request": { "method": "DELETE", "header": [], "url": "{{base_url}}/in-out/in/1" }
+        },
+        {
+          "name": "OUT - Create (Bank Deposit)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"amount\": 100000,\n  \"type\": \"BANK_DEPOSIT\",\n  \"bankPartyId\": 5,\n  \"note\": \"Deposit\"\n}" },
+            "url": "{{base_url}}/in-out/out"
+          }
+        },
+        {
+          "name": "OUT - Create (Party Repay)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"amount\": 50000,\n  \"type\": \"PARTY_REPAY\",\n  \"partyId\": 1,\n  \"nameOrNote\": \"Advance to zamendar\",\n  \"note\": \"Optional\"\n}" },
+            "url": "{{base_url}}/in-out/out"
+          }
+        },
+        {
+          "name": "OUT - Create (Expense)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"amount\": 5000,\n  \"type\": \"EXPENSE\",\n  \"title\": \"rent\",\n  \"nameOrNote\": \"Shop rent\",\n  \"note\": \"Monthly\"\n}" },
+            "url": "{{base_url}}/in-out/out"
+          }
+        },
+        {
+          "name": "OUT - List",
+          "request": { "method": "GET", "header": [], "url": "{{base_url}}/in-out/out?page=1&limit=20&partyId=1" }
+        },
+        {
+          "name": "OUT - Get by ID",
+          "request": { "method": "GET", "header": [], "url": "{{base_url}}/in-out/out/1" }
+        },
+        {
+          "name": "OUT - Update",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"amount\": 55000,\n  \"title\": \"rent\"\n}" },
+            "url": "{{base_url}}/in-out/out/1"
+          }
+        },
+        {
+          "name": "OUT - Delete",
+          "request": { "method": "DELETE", "header": [], "url": "{{base_url}}/in-out/out/1" }
+        }
+      ]
+    },
+    {
+      "name": "7. Zamendar Bill",
+      "item": [
+        {
+          "name": "Create Zamendar Bill",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"zamendarId\": 1,\n  \"totalBori\": 300,\n  \"kiraya\": 15000,\n  \"mazdori\": 5000,\n  \"note\": \"Truck 123\",\n  \"bazgars\": [\n    { \"bazgarName\": \"Aman\", \"boriCount\": 80, \"commissionPerBori\": 10, \"commissionTotal\": 800 },\n    { \"bazgarName\": \"Imam\", \"boriCount\": 20, \"commissionTotal\": 200 },\n    { \"bazgarName\": \"Sameer\", \"boriCount\": 60, \"commissionPerBori\": 5, \"commissionTotal\": 300 }\n  ]\n}" },
+            "url": "{{base_url}}/zamendar-bill"
+          }
+        },
+        {
+          "name": "List Zamendar Bills",
+          "request": { "method": "GET", "header": [], "url": "{{base_url}}/zamendar-bill?page=1&limit=20&zamendarId=1" }
+        },
+        {
+          "name": "Get Zamendar Bill by ID",
+          "request": { "method": "GET", "header": [], "url": "{{base_url}}/zamendar-bill/1" }
+        },
+        {
+          "name": "Update Zamendar Bill",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"totalBori\": 320,\n  \"kiraya\": 16000,\n  \"mazdori\": 5500,\n  \"bazgars\": [\n    { \"bazgarName\": \"Aman\", \"boriCount\": 85, \"commissionTotal\": 850 },\n    { \"bazgarName\": \"Imam\", \"boriCount\": 25, \"commissionTotal\": 250 }\n  ]\n}" },
+            "url": "{{base_url}}/zamendar-bill/1"
+          }
+        },
+        {
+          "name": "Delete Zamendar Bill",
+          "request": { "method": "DELETE", "header": [], "url": "{{base_url}}/zamendar-bill/1" }
+        }
+      ]
+    },
+    {
+      "name": "8. Ledger",
+      "item": [
+        {
+          "name": "Manual Ledger Entry",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"partyId\": 2,\n  \"debit\": 50000,\n  \"credit\": 0,\n  \"note\": \"Payment received\"\n}" },
+            "url": "{{base_url}}/ledger/manual"
+          }
+        },
+        {
+          "name": "List Ledger by Party",
+          "request": { "method": "GET", "header": [], "url": "{{base_url}}/ledger?partyId=2&page=1&limit=50" }
+        },
+        {
+          "name": "Get Ledger Entry by ID",
+          "request": { "method": "GET", "header": [], "url": "{{base_url}}/ledger/1" }
+        },
+        {
+          "name": "Delete Ledger Entry",
+          "request": { "method": "DELETE", "header": [], "url": "{{base_url}}/ledger/1" }
+        }
+      ]
+    },
+    {
+      "name": "9. Report",
+      "item": [
+        {
+          "name": "Party Balances Summary",
+          "request": { "method": "GET", "header": [], "url": "{{base_url}}/report/party-balances?type=EXPORTER" }
+        }
+      ]
+    },
+    {
+      "name": "10. Mandi Post (Arti post – others dek sakte/contact)",
+      "item": [
+        {
+          "name": "Create Post (Arti – product, price, expiry)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"productId\": 1,\n  \"title\": \"Piyaz available - 500 rs per mun\",\n  \"pricePerMun\": 500,\n  \"quantity\": 100,\n  \"unit\": \"mun\",\n  \"description\": \"Fresh piyaz, contact for details\",\n  \"expiryDate\": \"2026-02-20T23:59:59.000Z\",\n  \"contactPhone\": \"03001234567\"\n}" },
+            "url": "{{base_url}}/mandi-post"
+          }
+        },
+        {
+          "name": "List Posts (public – sab dekh sakte)",
+          "request": { "method": "GET", "header": [], "url": "{{base_url}}/mandi-post?status=ACTIVE&productId=1&page=1&limit=20" }
+        },
+        {
+          "name": "My Posts (Arti – sirf apni)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{base_url}}/mandi-post/my?page=1&limit=20"
+          }
+        },
+        {
+          "name": "Get Post by ID (contact info milega)",
+          "request": { "method": "GET", "header": [], "url": "{{base_url}}/mandi-post/1" }
+        },
+        {
+          "name": "Update Post (Arti – sirf apni)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"pricePerMun\": 550,\n  \"expiryDate\": \"2026-02-25T23:59:59.000Z\"\n}" },
+            "url": "{{base_url}}/mandi-post/1"
+          }
+        },
+        {
+          "name": "Delete Post (Arti – sirf apni)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{base_url}}/mandi-post/1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Zamendar Advance (public – sab dek sakte)",
+      "item": [
+        {
+          "name": "List Zamendars with Advance (public)",
+          "request": { "method": "GET", "header": [], "url": "{{base_url}}/zamendar-advance" }
+        },
+        {
+          "name": "Zamendar Detail - Breakdown by Shop (public)",
+          "request": { "method": "GET", "header": [], "url": "{{base_url}}/zamendar-advance/1" }
+        },
+        {
+          "name": "Search Zamendars (public)",
+          "request": { "method": "GET", "header": [], "url": "{{base_url}}/zamendar-advance/search?q=Ahmed" }
+        },
+        {
+          "name": "Add Advance (Arti - dedicated API)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"zamendarId\": 1,\n  \"amount\": 6000000,\n  \"note\": \"2025 advance - 60 lac\"\n}" },
+            "url": "{{base_url}}/zamendar-advance"
+          }
+        },
+        {
+          "name": "Edit Advance (Arti - record id)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"amount\": 5500000,\n  \"note\": \"2025 advance - 55 lac (revised)\"\n}" },
+            "url": "{{base_url}}/zamendar-advance/record/1"
+          }
+        },
+        {
+          "name": "Delete Advance (Arti - record id)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{base_url}}/zamendar-advance/record/1"
+          }
+        }
+      ]
+    }
+  ]
+}

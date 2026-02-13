@@ -1,0 +1,258 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ARTI
+  USER
+}
+
+model Arti {
+  id               String    @id @default(cuid())
+  name             String
+  phone            String    @unique
+  password         String
+  nic              String    @unique
+  licenseNumber    String?
+  businessType     String    // ALU, PIYAZ, FRUIT, MIXED, etc.
+  shopName         String?
+  shopAddress      String?
+  profileImage     String?
+  isVerified       Boolean   @default(false)
+  isActive         Boolean   @default(true)
+  refreshTokenHash String?
+  partyId          Int?      @unique  // Arti ka Mandi Shop (Party type SHOP) – entry me from hamesha yahi
+  party            Party?    @relation(fields: [partyId], references: [id], onDelete: SetNull)
+  mandiPosts       MandiPost[]
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+model User {
+  id               String    @id @default(cuid())
+  name             String
+  phone            String    @unique
+  password         String
+  nic              String?
+  dob              DateTime?
+  profileImage     String?
+  isActive         Boolean   @default(true)
+  refreshTokenHash String?
+  createdAt        DateTime  @default(now())
+}
+
+model Otp {
+  id        String   @id @default(cuid())
+  phone     String
+  otpHash   String
+  purpose   String   // RESET_PASSWORD
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([phone, purpose])
+}
+
+// ----- Ledger / Entry System (no payment table) -----
+
+enum PartyType {
+  ZAMENDAR
+  EXPORTER
+  SHOP
+  BANK
+}
+
+model Party {
+  id              Int       @id @default(autoincrement())
+  name            String
+  phone           String?
+  type            PartyType
+  nic             String?
+  address         String?
+  shopName        String?   // SHOP
+  bankName        String?   // BANK
+  accountNo       String?   // BANK
+  linkedPartyId   Int?      // BANK: ye bank kis party ka (Zamendar/Exporter/Shop); null = simple user
+  linkedParty     Party?    @relation("BankLinkedToParty", fields: [linkedPartyId], references: [id], onDelete: SetNull)
+  linkedBanks     Party[]   @relation("BankLinkedToParty")
+  openingBalance  Float     @default(0)
+  currentBalance  Float     @default(0)
+  status          Boolean   @default(true)
+  notes           String?
+  limitAmount     Float?    // Credit limit
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  ledgerEntries   LedgerEntry[]
+  fromEntries     Entry[]   @relation("FromParty")
+  toEntries       Entry[]   @relation("ToParty")
+  inRecords       InRecord[]
+  outRecords      OutRecord[]
+  zamendarBills     ZamendarBill[]
+  zamendarAdvances  ZamendarAdvance[] @relation("AdvanceToZamendar")
+  zamendarAdvancesFrom ZamendarAdvance[] @relation("AdvanceFromShop")
+  arti              Arti?
+  outRecordsFrom    OutRecord[] @relation("OutFromParty")
+}
+
+model ZamendarAdvance {
+  id            Int      @id @default(autoincrement())
+  zamendarId    Int
+  zamendar      Party    @relation("AdvanceToZamendar", fields: [zamendarId], references: [id], onDelete: Cascade)
+  fromPartyId   Int      // jis shop ne diya (Arti ka shop)
+  fromParty     Party    @relation("AdvanceFromShop", fields: [fromPartyId], references: [id], onDelete: Cascade)
+  amount        Float
+  note          String?
+  createdAt     DateTime @default(now())
+
+  @@index([zamendarId])
+  @@index([fromPartyId])
+}
+
+enum InSourceType {
+  ENTRY           // maal/calculator entry (loan given - auto)
+  PARTY_PAYMENT   // party ne paise diye (exporter/shop/zamendar)
+  OTHER           // manual / name / cash
+}
+
+enum OutType {
+  BANK_DEPOSIT    // apne bank me dalna
+  PARTY_REPAY     // jis se udhaar liya usko dena
+  EXPENSE         // rent, expense, etc.
+}
+
+model InRecord {
+  id           Int          @id @default(autoincrement())
+  amount       Float
+  sourceType   InSourceType
+  entryId      Int?         @unique
+  entry        Entry?       @relation(fields: [entryId], references: [id], onDelete: SetNull)
+  partyId      Int?         // kis party se aaya (exporter/shop/zamendar)
+  party        Party?       @relation(fields: [partyId], references: [id], onDelete: SetNull)
+  bankPartyId  Int?         // bank se aaya to
+  nameOrNote   String?      // name / "konse time ke paise"
+  note         String?
+  createdAt    DateTime     @default(now())
+
+  @@index([createdAt])
+  @@index([partyId])
+}
+
+model OutRecord {
+  id            Int      @id @default(autoincrement())
+  amount        Float
+  type          OutType
+  partyId       Int?     // jisko diya (zamendar for PARTY_REPAY = advance)
+  party         Party?   @relation(fields: [partyId], references: [id], onDelete: SetNull)
+  fromPartyId   Int?     // PARTY_REPAY: jis shop ne diya (Arti ka shop) – zamendar advance tracking
+  fromParty     Party?   @relation("OutFromParty", fields: [fromPartyId], references: [id], onDelete: SetNull)
+  bankPartyId   Int?     // kis bank me dala
+  title         String?  // expense: rent, expense
+  nameOrNote    String?
+  note          String?
+  createdAt     DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([partyId])
+  @@index([fromPartyId])
+}
+
+model ZamendarBill {
+  id           Int      @id @default(autoincrement())
+  zamendarId   Int
+  zamendar     Party    @relation(fields: [zamendarId], references: [id], onDelete: Cascade)
+  totalBori    Float
+  kiraya       Float    @default(0)   // truck rent
+  mazdori      Float    @default(0)   // labour
+  totalCommission Float @default(0)   // sum of all bazgar commissions
+  note         String?
+  createdAt    DateTime @default(now())
+
+  bazgars      ZamendarBillBazgar[]
+}
+
+model ZamendarBillBazgar {
+  id              Int          @id @default(autoincrement())
+  zamendarBillId  Int
+  zamendarBill    ZamendarBill  @relation(fields: [zamendarBillId], references: [id], onDelete: Cascade)
+  bazgarName      String
+  boriCount       Float
+  commissionPerBori Float?     // optional: rate per bori
+  commissionTotal Float        // total for this bazgar
+  note            String?
+  createdAt       DateTime     @default(now())
+
+  @@index([zamendarBillId])
+}
+
+model Product {
+  id         Int         @id @default(autoincrement())
+  name       String      // Alu, Piyaz, Fruit
+  unit       String      // kg, bag, crate
+  createdAt  DateTime    @default(now())
+
+  entries    Entry[]
+  mandiPosts MandiPost[]
+}
+
+model MandiPost {
+  id            Int      @id @default(autoincrement())
+  artiId        String
+  arti          Arti     @relation(fields: [artiId], references: [id], onDelete: Cascade)
+  productId     Int
+  product       Product  @relation(fields: [productId], references: [id])
+  title         String?  // e.g. "Piyaz available"
+  pricePerMun   Float    // rs per mun (40 kg)
+  quantity      Float?   // kitna available (mun)
+  unit          String?  @default("mun")
+  description   String?  @db.Text
+  expiryDate    DateTime
+  status        String   @default("ACTIVE") // ACTIVE, EXPIRED, SOLD, CLOSED
+  contactPhone  String?  // override – else Arti phone
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([productId])
+  @@index([artiId])
+  @@index([status])
+  @@index([expiryDate])
+}
+
+model Entry {
+  id            Int      @id @default(autoincrement())
+  productId     Int
+  product      Product  @relation(fields: [productId], references: [id])
+  fromPartyId  Int
+  toPartyId    Int
+  fromParty    Party    @relation("FromParty", fields: [fromPartyId], references: [id])
+  toParty      Party    @relation("ToParty", fields: [toPartyId], references: [id])
+  quantity     Float
+  rate         Float
+  totalAmount  Float
+  isLoan       Boolean  @default(true)
+  transportCost Float?
+  commission   Float?
+  createdAt    DateTime @default(now())
+
+  ledgerEntries LedgerEntry[]
+  inRecord     InRecord?
+}
+
+model LedgerEntry {
+  id        Int      @id @default(autoincrement())
+  partyId   Int
+  party     Party    @relation(fields: [partyId], references: [id])
+  entryId   Int?
+  entry     Entry?   @relation(fields: [entryId], references: [id])
+  debit     Float    @default(0)  // Party ne diya
+  credit    Float    @default(0)   // Party ne liya
+  balance   Float
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([partyId])
+}
